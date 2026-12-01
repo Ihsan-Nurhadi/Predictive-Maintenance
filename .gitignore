@@ -1,0 +1,46 @@
+# Environment variables (keep .env.example and .env.vps.example tracked)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+ENV/
+env/
+*.egg-info/
+.pytest_cache/
+
+# SQLite databases & WAL files
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+backend/data/
+
+# Django staticfiles build
+backend/staticfiles/
+
+# Mosquitto runtime data & logs
+mosquitto/data/
+mosquitto/log/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

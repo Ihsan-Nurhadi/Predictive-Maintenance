@@ -1,0 +1,147 @@
+from django.db import connection
+from django.shortcuts import get_object_or_404
+from django.utils.dateparse import parse_datetime
+from rest_framework import generics, status
+from rest_framework.decorators import api_view
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Motor, Telemetry, StatusLog, ThresholdConfig
+from .serializers import (
+    MotorSerializer,
+    TelemetrySerializer,
+    StatusLogSerializer,
+    ThresholdConfigSerializer,
+)
+from .services.demo_seeder import VALID_SCENARIOS, seed_motor
+
+
+class TelemetryPagination(PageNumberPagination):
+    page_size = 200
+    page_size_query_param = "limit"
+    max_page_size = 5000
+
+
+class MotorListView(generics.ListAPIView):
+    queryset = Motor.objects.all()
+    serializer_class = MotorSerializer
+
+
+class MotorTelemetryListView(generics.ListAPIView):
+    serializer_class = TelemetrySerializer
+    pagination_class = TelemetryPagination
+
+    def get_queryset(self):
+        motor = get_object_or_404(Motor, motor_id=self.kwargs["motor_id"])
+        qs = Telemetry.objects.filter(motor=motor).order_by("-timestamp")
+
+        from_param = self.request.query_params.get("from")
+        to_param = self.request.query_params.get("to")
+
+        if from_param:
+            dt_from = parse_datetime(from_param)
+            if dt_from:
+                qs = qs.filter(timestamp__gte=dt_from)
+
+        if to_param:
+            dt_to = parse_datetime(to_param)
+            if dt_to:
+                qs = qs.filter(timestamp__lte=dt_to)
+
+        return qs
+
+
+class MotorLatestView(APIView):
+    def get(self, request, motor_id):
+        motor = get_object_or_404(Motor, motor_id=motor_id)
+        latest_telemetry = Telemetry.objects.filter(motor=motor).first()
+        latest_status = StatusLog.objects.filter(motor=motor).first()
+        thresholds = ThresholdConfig.objects.filter(motor=motor)
+
+        return Response(
+            {
+                "motor": MotorSerializer(motor).data,
+                "telemetry": (
+                    TelemetrySerializer(latest_telemetry).data if latest_telemetry else None
+                ),
+                "status": (
+                    StatusLogSerializer(latest_status).data if latest_status else None
+                ),
+                "thresholds": ThresholdConfigSerializer(thresholds, many=True).data,
+            }
+        )
+
+
+class MotorStatusHistoryView(generics.ListAPIView):
+    serializer_class = StatusLogSerializer
+    pagination_class = TelemetryPagination
+
+    def get_queryset(self):
+        motor = get_object_or_404(Motor, motor_id=self.kwargs["motor_id"])
+        return StatusLog.objects.filter(motor=motor).order_by("-timestamp")
+
+
+class MotorThresholdsView(generics.ListAPIView):
+    serializer_class = ThresholdConfigSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        motor = get_object_or_404(Motor, motor_id=self.kwargs["motor_id"])
+        return ThresholdConfig.objects.filter(motor=motor)
+
+
+class MotorSimulateView(APIView):
+    """Regenerate demo telemetry in SQLite for a given scenario from the UI."""
+
+    authentication_classes = []
+
+    def post(self, request, motor_id):
+        scenario = (request.data.get("scenario") or "mixed").strip()
+        if scenario not in VALID_SCENARIOS:
+            return Response(
+                {"error": f"Invalid scenario. Must be one of: {', '.join(VALID_SCENARIOS)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        motor = Motor.objects.filter(motor_id=motor_id).first()
+        name = motor.name if motor else f"Motor {motor_id}"
+        location = motor.location if motor else "Production Line A"
+
+        tel_count, status_count = seed_motor(
+            motor_id=motor_id,
+            name=name,
+            location=location,
+            hours=24,
+            reset=True,
+            seed=42 if motor_id == "motor-01" else 99,
+            scenario=scenario,
+        )
+
+        motor = Motor.objects.get(motor_id=motor_id)
+        latest_telemetry = Telemetry.objects.filter(motor=motor).first()
+        latest_status = StatusLog.objects.filter(motor=motor).first()
+
+        return Response(
+            {
+                "scenario": scenario,
+                "telemetry_count": tel_count,
+                "status_count": status_count,
+                "telemetry": TelemetrySerializer(latest_telemetry).data if latest_telemetry else None,
+                "status": StatusLogSerializer(latest_status).data if latest_status else None,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+@api_view(["GET"])
+def health_check(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1;")
+        return Response({"status": "ok", "database": "ok"}, status=status.HTTP_200_OK)
+    except Exception as exc:
+        return Response(
+            {"status": "error", "detail": str(exc)},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )

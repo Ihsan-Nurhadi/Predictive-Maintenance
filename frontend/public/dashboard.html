@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predictive Maintenance Motor Listrik</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-brand">
+        <div class="brand-row">
+          <span class="brand-icon" aria-hidden="true">&#9881;</span>
+          <div>
+            <div class="brand-title">MOTOR MONITOR <span id="sidebar-motor-badge" class="motor-badge">motor-01</span></div>
+            <div class="brand-sub">Predictive Maintenance</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="overview" type="button">
+          <span class="nav-icon" aria-hidden="true">&#9635;</span>
+          <span>3D Unit &amp; Ringkasan</span>
+        </button>
+        <button class="nav-item" data-view="analytics" type="button">
+          <span class="nav-icon" aria-hidden="true">&#9783;</span>
+          <span>Data &amp; Analitik</span>
+        </button>
+        <button class="nav-item" data-view="status" type="button">
+          <span class="nav-icon" aria-hidden="true">&#9888;</span>
+          <span>Status &amp; Riwayat</span>
+        </button>
+        <button class="nav-item" data-view="system" type="button">
+          <span class="nav-icon" aria-hidden="true">&#8644;</span>
+          <span>Koneksi Sistem</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <label for="motor-select" class="topbar-label">Unit Motor:</label>
+          <select id="motor-select" class="select-input">
+            <option value="motor-01">motor-01</option>
+          </select>
+
+          <label for="scenario-select" class="topbar-label">Simulasi:</label>
+          <select id="scenario-select" class="select-input">
+            <option value="mixed">Campuran 24 Jam</option>
+            <option value="normal">Normal</option>
+            <option value="overheating">Overheating</option>
+            <option value="bearing_fault">Bearing Fault</option>
+            <option value="random_spike">Random Spike</option>
+          </select>
+
+          <span id="last-update" class="topbar-muted">Update terakhir: —</span>
+        </div>
+
+        <div class="topbar-right">
+          <span id="conn-badge" class="conn-badge offline">
+            <span class="conn-dot"></span>
+            <span id="conn-text">MQTT: Terputus</span>
+          </span>
+          <button id="theme-toggle" class="btn" type="button">Mode Gelap</button>
+        </div>
+      </header>
+
+      <div id="no-data-banner" class="no-data-banner" role="alert">
+        <span>Tidak ada data MQTT live masuk. Menampilkan data historis tersimpan — jalankan simulator atau periksa broker MQTT.</span>
+      </div>
+
+      <!-- TAB 1: 3D Unit & Ringkasan -->
+      <section id="view-overview" class="view-panel active">
+        <div class="overview-grid">
+          <!-- 3D Motor Viewport -->
+          <div class="viewport-card">
+            <div class="viewport-top-bar">
+              <div class="part-pills" id="part-pills">
+                <button class="pill-btn active" data-part="all" type="button">Keseluruhan</button>
+                <button class="pill-btn" data-part="stator" type="button">Stator &amp; Sirip</button>
+                <button class="pill-btn" data-part="shaft" type="button">Poros &amp; Bearing</button>
+                <button class="pill-btn" data-part="terminal" type="button">Terminal Box</button>
+                <button class="pill-btn" data-part="sensor" type="button">Sensor Vibrasi</button>
+                <button class="pill-btn" data-part="base" type="button">Base Mount</button>
+              </div>
+
+              <div class="viewport-controls">
+                <button id="cam-reset" class="icon-btn" title="Reset Kamera" type="button">&#8635;</button>
+                <button id="cam-zoom-in" class="icon-btn" title="Perbesar" type="button">+</button>
+                <button id="cam-zoom-out" class="icon-btn" title="Perkecil" type="button">&minus;</button>
+              </div>
+            </div>
+
+            <div class="canvas-container">
+              <div id="canvas-loading" class="canvas-loading">Memuat model 3D motor...</div>
+              <canvas id="motor-canvas" aria-label="Model 3D Motor Listrik"></canvas>
+              <div id="hotspot-layer" class="hotspot-layer"></div>
+            </div>
+
+            <div class="viewport-bottom-bar">
+              <div class="viewport-hint">Seret untuk memutar &middot; gulir untuk zoom &middot; klik bagian motor</div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Status Summary + 7 Sparkline Cards -->
+          <aside class="right-panel">
+            <div class="right-panel-head">
+              <div>
+                <div class="panel-title">Parameter Sensor</div>
+                <div class="panel-sub">Real-time &amp; Histori</div>
+              </div>
+              <div class="mini-status-group">
+                <span id="mini-pill-vib" class="mini-status-pill normal">Vib: Normal</span>
+                <span id="mini-pill-temp" class="mini-status-pill normal">Temp: Normal</span>
+              </div>
+            </div>
+
+            <div id="sparkline-list" class="sparkline-list"></div>
+          </aside>
+        </div>
+
+        <!-- Bottom Component Inspection Strip -->
+        <section class="inspection-card">
+          <div class="inspection-head">
+            <span class="inspection-title">&#9881; INSPEKSI KOMPONEN PERANGKAT</span>
+            <span id="inspection-subtitle" class="topbar-muted">Unit motor-01 &middot; Keseluruhan</span>
+          </div>
+          <div class="inspection-grid">
+            <div class="insp-box">
+              <div class="insp-label">ID Motor</div>
+              <div id="insp-motor-id" class="insp-val">motor-01</div>
+            </div>
+            <div class="insp-box">
+              <div class="insp-label">Lokasi</div>
+              <div id="insp-location" class="insp-val">—</div>
+            </div>
+            <div class="insp-box">
+              <div class="insp-label">Vibration RMS</div>
+              <div id="insp-vib-rms" class="insp-val">—</div>
+            </div>
+            <div class="insp-box">
+              <div class="insp-label">Temperature</div>
+              <div id="insp-temp" class="insp-val">—</div>
+            </div>
+            <div class="insp-box">
+              <div class="insp-label">Status Komponen</div>
+              <div id="insp-part-focus" class="insp-val">Keseluruhan</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 2: Data & Analitik -->
+      <section id="view-analytics" class="view-panel">
+        <div class="toolbar">
+          <div class="toolbar-group" id="range-buttons">
+            <button class="btn active" data-range="live" type="button">Live (60d)</button>
+            <button class="btn" data-range="15m" type="button">15 Menit</button>
+            <button class="btn" data-range="1h" type="button">1 Jam</button>
+            <button class="btn" data-range="24h" type="button">24 Jam</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="pause-btn" class="btn" type="button">Pause</button>
+            <button id="export-csv-btn" class="btn" type="button">Ekspor CSV</button>
+          </div>
+        </div>
+        <div id="charts-grid" class="charts-grid"></div>
+      </section>
+
+      <!-- TAB 3: Status & Riwayat -->
+      <section id="view-status" class="view-panel">
+        <div class="status-grid">
+          <article id="card-vibration" class="status-card normal">
+            <div>
+              <div class="status-label">Status Vibration (RMS)</div>
+              <div id="val-vibration" class="status-value">—</div>
+              <div id="thresh-vibration" class="status-threshold">Ambang: —</div>
+            </div>
+            <span id="pill-vibration" class="status-pill normal">
+              <span aria-hidden="true">&#10003;</span>
+              <span id="text-vibration">Normal</span>
+            </span>
+          </article>
+
+          <article id="card-temperature" class="status-card normal">
+            <div>
+              <div class="status-label">Status Temperature</div>
+              <div id="val-temperature" class="status-value">—</div>
+              <div id="thresh-temperature" class="status-threshold">Ambang: —</div>
+            </div>
+            <span id="pill-temperature" class="status-pill normal">
+              <span aria-hidden="true">&#10003;</span>
+              <span id="text-temperature">Normal</span>
+            </span>
+          </article>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3>Riwayat Perubahan Status</h3>
+            <button id="refresh-status-btn" class="btn" type="button">Muat Ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Motor ID</th>
+                  <th>Status Vibration</th>
+                  <th>Status Temperature</th>
+                </tr>
+              </thead>
+              <tbody id="status-history-body">
+                <tr><td colspan="4" class="topbar-muted">Memuat riwayat status...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Koneksi Sistem -->
+      <section id="view-system" class="view-panel">
+        <div class="system-grid">
+          <div class="table-card">
+            <h3>Status Koneksi &amp; API</h3>
+            <div class="sys-kv-list">
+              <div class="sys-kv"><span>Relay MQTT (Express)</span><strong id="sys-mqtt-state">Terputus</strong></div>
+              <div class="sys-kv"><span>Topik Telemetry</span><code>factory/motor/{motor_id}/telemetry</code></div>
+              <div class="sys-kv"><span>Topik Status</span><code>factory/motor/{motor_id}/status</code></div>
+              <div class="sys-kv"><span>Backend API (/api/health/)</span><strong id="sys-api-health">Memeriksa...</strong></div>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <h3>Ambang Batas Aktif (Django Admin)</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Warning</th>
+                    <th>Critical</th>
+                  </tr>
+                </thead>
+                <tbody id="thresholds-body">
+                  <tr><td colspan="3" class="topbar-muted">Memuat ambang batas...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/js/dashboard.js"></script>
+</body>
+</html>

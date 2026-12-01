@@ -29,4 +29,9 @@ urlpatterns = [
         views.MotorSimulateView.as_view(),
         name="motor-simulate",
     ),
+    path(
+        "motors/<str:motor_id>/mcb/",
+        views.MotorMcbToggleView.as_view(),
+        name="motor-mcb",
+    ),
 ]

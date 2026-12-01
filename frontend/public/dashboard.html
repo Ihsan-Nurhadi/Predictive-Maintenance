@@ -89,52 +89,39 @@
       <!-- TAB 1: 3D Unit & Ringkasan -->
       <section id="view-overview" class="view-panel active">
         <div class="overview-grid">
-          <!-- 3D Motor Viewport -->
-          <div class="viewport-card">
-            <div class="viewport-top-bar">
-              <div class="part-pills" id="part-pills">
-                <button class="pill-btn active" data-part="all" type="button">Keseluruhan</button>
-                <button class="pill-btn" data-part="stator" type="button">Stator &amp; Sirip</button>
-                <button class="pill-btn" data-part="shaft" type="button">Poros &amp; Bearing</button>
-                <button class="pill-btn" data-part="terminal" type="button">Terminal Box</button>
-                <button class="pill-btn" data-part="sensor" type="button">Sensor Vibrasi</button>
-                <button class="pill-btn" data-part="base" type="button">Base Mount</button>
+          <!-- Left Column: 3D Motor Viewport + 4 Electrical/MCB Cards -->
+          <div class="overview-left-col">
+            <div class="viewport-card">
+              <div class="viewport-top-bar">
+                <div class="part-pills" id="part-pills">
+                  <button class="pill-btn active" data-part="all" type="button">Keseluruhan</button>
+                  <button class="pill-btn" data-part="stator" type="button">Stator &amp; Sirip</button>
+                  <button class="pill-btn" data-part="shaft" type="button">Poros &amp; Bearing</button>
+                  <button class="pill-btn" data-part="terminal" type="button">Terminal Box</button>
+                  <button class="pill-btn" data-part="sensor" type="button">Sensor Vibrasi</button>
+                  <button class="pill-btn" data-part="base" type="button">Base Mount</button>
+                </div>
+
+                <div class="viewport-controls">
+                  <button id="cam-reset" class="icon-btn" title="Reset Kamera" type="button">&#8635;</button>
+                  <button id="cam-zoom-in" class="icon-btn" title="Perbesar" type="button">+</button>
+                  <button id="cam-zoom-out" class="icon-btn" title="Perkecil" type="button">&minus;</button>
+                </div>
               </div>
 
-              <div class="viewport-controls">
-                <button id="cam-reset" class="icon-btn" title="Reset Kamera" type="button">&#8635;</button>
-                <button id="cam-zoom-in" class="icon-btn" title="Perbesar" type="button">+</button>
-                <button id="cam-zoom-out" class="icon-btn" title="Perkecil" type="button">&minus;</button>
+              <div class="canvas-container">
+                <div id="canvas-loading" class="canvas-loading">Memuat model 3D motor...</div>
+                <canvas id="motor-canvas" aria-label="Model 3D Motor Listrik"></canvas>
+                <div id="hotspot-layer" class="hotspot-layer"></div>
               </div>
-            </div>
 
-            <div class="canvas-container">
-              <div id="canvas-loading" class="canvas-loading">Memuat model 3D motor...</div>
-              <canvas id="motor-canvas" aria-label="Model 3D Motor Listrik"></canvas>
-              <div id="hotspot-layer" class="hotspot-layer"></div>
-            </div>
-
-            <div class="viewport-bottom-bar">
-              <div class="viewport-hint">Seret untuk memutar &middot; gulir untuk zoom &middot; klik bagian motor</div>
-            </div>
-          </div>
-
-          <!-- Right Panel: Status Summary + 7 Sparkline Cards + Compact Inspection -->
-          <aside class="right-panel">
-            <div class="right-panel-head">
-              <div>
-                <div class="panel-title">Parameter Sensor</div>
-                <div class="panel-sub">Real-time &amp; Histori</div>
-              </div>
-              <div class="mini-status-group">
-                <span id="mini-pill-vib" class="mini-status-pill normal">Vib: Normal</span>
-                <span id="mini-pill-temp" class="mini-status-pill normal">Temp: Normal</span>
+              <div class="viewport-bottom-bar">
+                <div class="viewport-hint">Seret untuk memutar &middot; gulir untuk zoom &middot; klik bagian motor</div>
               </div>
             </div>
 
-            <div id="sparkline-list" class="sparkline-list"></div>
-
-            <div class="inspection-card">
+            <!-- Inspeksi Perangkat Strip below 3D Viewport -->
+            <div class="inspection-card" aria-label="Inspeksi Komponen Perangkat">
               <div class="inspection-head">
                 <span class="inspection-title">&#9881; INSPEKSI PERANGKAT</span>
                 <span id="inspection-subtitle" class="topbar-muted">motor-01 &middot; Keseluruhan</span>
@@ -155,6 +142,62 @@
                 <div class="insp-box">
                   <div class="insp-label">Fokus Komponen</div>
                   <div id="insp-part-focus" class="insp-val">Keseluruhan</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Status Summary + 7 Sparkline Cards + Electrical & MCB -->
+          <aside class="right-panel">
+            <div class="right-panel-head">
+              <div>
+                <div class="panel-title">Parameter Sensor</div>
+                <div class="panel-sub">Real-time &amp; Histori</div>
+              </div>
+              <div class="mini-status-group">
+                <span id="mini-pill-vib" class="mini-status-pill normal">Vib: Normal</span>
+                <span id="mini-pill-temp" class="mini-status-pill normal">Temp: Normal</span>
+              </div>
+            </div>
+
+            <div id="sparkline-list" class="sparkline-list"></div>
+
+            <div class="electrical-grid" aria-label="Parameter Kelistrikan dan MCB">
+              <div class="elec-card">
+                <div class="elec-label">Tegangan</div>
+                <div class="elec-val-row">
+                  <span id="elec-voltage" class="elec-val">—</span>
+                  <span id="elec-voltage-unit" class="elec-unit">V</span>
+                </div>
+              </div>
+              <div class="elec-card">
+                <div class="elec-label">Arus</div>
+                <div class="elec-val-row">
+                  <span id="elec-current" class="elec-val">—</span>
+                  <span id="elec-current-unit" class="elec-unit">A</span>
+                </div>
+              </div>
+              <div class="elec-card">
+                <div class="elec-label">Frekuensi</div>
+                <div class="elec-val-row">
+                  <span id="elec-frequency" class="elec-val">—</span>
+                  <span id="elec-frequency-unit" class="elec-unit">Hz</span>
+                </div>
+              </div>
+              <div class="elec-card elec-mcb-card">
+                <div class="elec-label">Kontrol MCB</div>
+                <div class="mcb-switch-row">
+                  <button
+                    id="mcb-toggle-btn"
+                    class="mcb-switch mcb-on"
+                    type="button"
+                    role="switch"
+                    aria-checked="true"
+                    aria-label="Toggle MCB ON atau OFF"
+                  >
+                    <span class="mcb-switch-thumb"></span>
+                  </button>
+                  <span id="mcb-btn-text" class="mcb-state-label mcb-on">ON</span>
                 </div>
               </div>
             </div>

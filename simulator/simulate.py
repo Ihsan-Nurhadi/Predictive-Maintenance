@@ -41,11 +41,15 @@ def generate_payload(motor_id: str, scenario: str, step: int) -> dict:
     disp_x = 0.32 + random.gauss(0, 0.03)
     disp_z = 0.38 + random.gauss(0, 0.03)
     noise = 0.65 + random.gauss(0, 0.05)
+    voltage = 380.0 + random.gauss(0, 2.2)
+    current = 12.4 + random.gauss(0, 0.35)
+    frequency = 50.0 + random.gauss(0, 0.08)
 
     if scenario == "overheating":
         # Gradual temperature climb from ~58°C up to ~92°C
         ramp = min(step * 0.65, 34.0)
         temp = 58.0 + ramp + random.gauss(0, 0.5)
+        current += (ramp / 34.0) * 4.5
 
     elif scenario == "bearing_fault":
         # Progressive vibration, displacement, and acoustic noise elevation
@@ -56,6 +60,7 @@ def generate_payload(motor_id: str, scenario: str, step: int) -> dict:
         disp_x = 0.35 * severity + random.gauss(0, 0.06)
         disp_z = 0.42 * severity + random.gauss(0, 0.06)
         noise = 0.70 * severity + random.gauss(0, 0.10)
+        current += (severity - 1.0) * 2.2
 
     elif scenario == "random_spike":
         # Occasional sudden spikes in vibration and temperature (~15% chance)
@@ -67,6 +72,7 @@ def generate_payload(motor_id: str, scenario: str, step: int) -> dict:
             disp_x += random.uniform(0.8, 1.6)
             disp_z += random.uniform(0.9, 1.8)
             noise += random.uniform(1.2, 2.5)
+            current += random.uniform(3.0, 7.0)
 
     return {
         "motor_id": motor_id,
@@ -78,6 +84,10 @@ def generate_payload(motor_id: str, scenario: str, step: int) -> dict:
         "displacement_x": round(max(0.0, disp_x), 3),
         "displacement_z": round(max(0.0, disp_z), 3),
         "noise": round(max(0.0, noise), 3),
+        "voltage": round(max(0.0, voltage), 1),
+        "current": round(max(0.0, current), 2),
+        "frequency": round(max(0.0, frequency), 2),
+        "mcb_status": True,
     }
 
 

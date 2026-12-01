@@ -50,6 +50,10 @@ class Telemetry(models.Model):
     displacement_x = models.FloatField()
     displacement_z = models.FloatField()
     noise = models.FloatField()
+    voltage = models.FloatField(default=380.0)
+    current = models.FloatField(default=12.4)
+    frequency = models.FloatField(default=50.0)
+    mcb_status = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["-timestamp"]

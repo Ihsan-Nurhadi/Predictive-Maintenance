@@ -7,6 +7,9 @@ const DEFAULT_UNITS = {
     displacement_x: { label: "Displacement X", unit: "m/s", decimals: 3 },
     displacement_z: { label: "Displacement Z", unit: "m/s", decimals: 3 },
     noise: { label: "Noise", unit: "m/s", decimals: 2 },
+    voltage: { label: "Tegangan", unit: "V", decimals: 1 },
+    current: { label: "Arus", unit: "A", decimals: 2 },
+    frequency: { label: "Frekuensi", unit: "Hz", decimals: 2 },
   },
 };
 

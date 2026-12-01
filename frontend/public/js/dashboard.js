@@ -11,6 +11,13 @@ const PARAM_KEYS = [
   "noise",
 ];
 
+const CHART_KEYS = [
+  ...PARAM_KEYS,
+  "voltage",
+  "current",
+  "frequency",
+];
+
 const CHART_COLORS = {
   temperature: "#dc2626",
   speed_x: "#1d4ed8",
@@ -19,6 +26,9 @@ const CHART_COLORS = {
   displacement_x: "#7c3aed",
   displacement_z: "#6d28d9",
   noise: "#d97706",
+  voltage: "#059669",
+  current: "#e11d48",
+  frequency: "#2563eb",
 };
 
 const LIVE_WINDOW_MS = 60 * 1000;
@@ -39,13 +49,17 @@ const state = {
   sparklines: {},
   charts: {},
   lastMessageAt: 0,
+  mqttConnected: false,
   motor3d: null,
+  mcbStatus: true,
 };
 
 // DOM references
 const sidebarMotorBadge = document.getElementById("sidebar-motor-badge");
 const motorSelect = document.getElementById("motor-select");
 const scenarioSelect = document.getElementById("scenario-select");
+const mcbToggleBtn = document.getElementById("mcb-toggle-btn");
+const mcbBtnText = document.getElementById("mcb-btn-text");
 const connBadge = document.getElementById("conn-badge");
 const connText = document.getElementById("conn-text");
 const lastUpdateEl = document.getElementById("last-update");
@@ -69,6 +83,33 @@ function formatTimeLabel(date) {
 
 function computeVibrationRms(d) {
   return Math.sqrt((d.speed_x ** 2 + d.speed_y ** 2 + d.speed_z ** 2) / 3);
+}
+
+function updateElectricalUI(telemetry) {
+  if (!telemetry || !state.units) return;
+  const p = state.units.parameters;
+
+  const vMeta = p.voltage || { unit: "V", decimals: 1 };
+  const cMeta = p.current || { unit: "A", decimals: 2 };
+  const fMeta = p.frequency || { unit: "Hz", decimals: 2 };
+
+  document.getElementById("elec-voltage-unit").textContent = vMeta.unit;
+  document.getElementById("elec-current-unit").textContent = cMeta.unit;
+  document.getElementById("elec-frequency-unit").textContent = fMeta.unit;
+
+  document.getElementById("elec-voltage").textContent =
+    typeof telemetry.voltage === "number" ? telemetry.voltage.toFixed(vMeta.decimals) : "—";
+  document.getElementById("elec-current").textContent =
+    typeof telemetry.current === "number" ? telemetry.current.toFixed(cMeta.decimals) : "—";
+  document.getElementById("elec-frequency").textContent =
+    typeof telemetry.frequency === "number" ? telemetry.frequency.toFixed(fMeta.decimals) : "—";
+
+  const isOn = telemetry.mcb_status !== false;
+  state.mcbStatus = isOn;
+  mcbToggleBtn.className = `mcb-switch ${isOn ? "mcb-on" : "mcb-off"}`;
+  mcbToggleBtn.setAttribute("aria-checked", isOn ? "true" : "false");
+  mcbBtnText.className = `mcb-state-label ${isOn ? "mcb-on" : "mcb-off"}`;
+  mcbBtnText.textContent = isOn ? "ON" : "OFF";
 }
 
 function selectPartUI(partKey) {
@@ -202,7 +243,6 @@ function createSparklinesAndCharts() {
     const meta = state.units.parameters[key];
     const color = CHART_COLORS[key] || "#1d4ed8";
 
-    // 1. Right Panel Sparkline Card
     const sparkCard = document.createElement("div");
     sparkCard.className = "spark-card";
     sparkCard.innerHTML = `
@@ -243,14 +283,15 @@ function createSparklinesAndCharts() {
         maintainAspectRatio: false,
         animation: false,
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        scales: {
-          x: { display: false },
-          y: { display: false },
-        },
+        scales: { x: { display: false }, y: { display: false } },
       },
     });
+  }
 
-    // 2. Full Analytics Chart (Tab 2)
+  for (const key of CHART_KEYS) {
+    const meta = state.units.parameters[key];
+    const color = CHART_COLORS[key] || "#1d4ed8";
+
     const chartCard = document.createElement("article");
     chartCard.className = "chart-card";
     chartCard.innerHTML = `
@@ -313,46 +354,53 @@ function createSparklinesAndCharts() {
 function renderRecordsToCharts() {
   const labels = [];
   const series = {};
-  for (const key of PARAM_KEYS) series[key] = [];
+  for (const key of CHART_KEYS) series[key] = [];
 
   for (let i = 0; i < state.records.length; i++) {
     const rec = state.records[i];
     if (i > 0 && state.range === "live" && rec.tsMs - state.records[i - 1].tsMs > GAP_THRESHOLD_MS) {
       labels.push("—");
-      for (const key of PARAM_KEYS) series[key].push(null);
+      for (const key of CHART_KEYS) series[key].push(null);
     }
     labels.push(formatTimeLabel(rec.date));
-    for (const key of PARAM_KEYS) series[key].push(rec[key]);
+    for (const key of CHART_KEYS) series[key].push(rec[key] ?? null);
   }
 
   const latest = state.records[state.records.length - 1];
   const sparkSliceStart = Math.max(0, labels.length - 30);
 
-  for (const key of PARAM_KEYS) {
+  for (const key of CHART_KEYS) {
     const meta = state.units.parameters[key];
-
-    // Update full chart
     const chart = state.charts[key];
     chart.data.labels = labels;
     chart.data.datasets[0].data = series[key];
     chart.update("none");
 
-    // Update sparkline (last 30 points)
+    const curEl = document.getElementById(`cur-${key}`);
+    if (latest && typeof latest[key] === "number") {
+      curEl.textContent = `${latest[key].toFixed(meta.decimals)} ${meta.unit}`;
+    } else {
+      curEl.textContent = `— ${meta.unit}`;
+    }
+  }
+
+  for (const key of PARAM_KEYS) {
+    const meta = state.units.parameters[key];
     const spark = state.sparklines[key];
     spark.data.labels = labels.slice(sparkSliceStart);
     spark.data.datasets[0].data = series[key].slice(sparkSliceStart);
     spark.update("none");
 
-    const curEl = document.getElementById(`cur-${key}`);
     const sparkValEl = document.getElementById(`spark-val-${key}`);
     if (latest && typeof latest[key] === "number") {
-      const formatted = latest[key].toFixed(meta.decimals);
-      curEl.textContent = `${formatted} ${meta.unit}`;
-      sparkValEl.textContent = formatted;
+      sparkValEl.textContent = latest[key].toFixed(meta.decimals);
     } else {
-      curEl.textContent = `— ${meta.unit}`;
       sparkValEl.textContent = "—";
     }
+  }
+
+  if (latest) {
+    updateElectricalUI(latest);
   }
 }
 
@@ -425,6 +473,7 @@ async function fetchThresholdsAndLatest() {
       const vibStatus = data.status ? data.status.vibration_status : "normal";
       const tempStatus = data.status ? data.status.temperature_status : "normal";
       updateStatusUI(vibStatus, tempStatus, vibRms, data.telemetry.temperature);
+      updateElectricalUI(data.telemetry);
       lastUpdateEl.textContent = `Update terakhir: ${formatTimeLabel(new Date(data.telemetry.timestamp))}`;
     }
   } catch (err) {
@@ -509,10 +558,15 @@ function exportCsv() {
     alert("Belum ada data untuk diekspor.");
     return;
   }
-  const headers = ["timestamp", "motor_id", ...PARAM_KEYS];
+  const headers = ["timestamp", "motor_id", ...CHART_KEYS, "mcb_status"];
   const lines = [headers.join(",")];
   for (const r of state.records) {
-    lines.push([r.date.toISOString(), r.motor_id || state.motorId, ...PARAM_KEYS.map((k) => r[k])].join(","));
+    lines.push([
+      r.date.toISOString(),
+      r.motor_id || state.motorId,
+      ...CHART_KEYS.map((k) => r[k] ?? ""),
+      r.mcb_status !== false ? "ON" : "OFF",
+    ].join(","));
   }
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -578,6 +632,7 @@ async function init() {
   // Socket.IO live relay
   const socket = io();
   socket.on("mqtt:connection", ({ connected }) => {
+    state.mqttConnected = Boolean(connected);
     connBadge.className = `conn-badge ${connected ? "online" : "offline"}`;
     connText.textContent = connected ? "MQTT: Terhubung" : "MQTT: Terputus";
     document.getElementById("sys-mqtt-state").textContent = connected ? "Terhubung" : "Terputus";
@@ -594,6 +649,7 @@ async function init() {
     const vibRms = computeVibrationRms(payload);
     document.getElementById("insp-vib-rms").textContent = `${vibRms.toFixed(2)} ${state.units.parameters.speed_x.unit}`;
     document.getElementById("insp-temp").textContent = `${payload.temperature.toFixed(1)} ${state.units.parameters.temperature.unit}`;
+    updateElectricalUI(payload);
 
     if (state.paused || state.range !== "live") return;
 
@@ -624,6 +680,14 @@ async function init() {
     }
   }, 2000);
 
+  // Fallback 5s REST API polling when MQTT live stream is not active (e.g. local auto_inject)
+  setInterval(async () => {
+    if (state.range === "live" && !state.paused && !state.mqttConnected) {
+      await fetchThresholdsAndLatest();
+      await loadHistoryForRange("live");
+    }
+  }, 5000);
+
   motorSelect.addEventListener("change", async () => {
     state.motorId = motorSelect.value;
     state.records = [];
@@ -651,6 +715,29 @@ async function init() {
       alert("Gagal menjalankan simulasi. Pastikan backend Django berjalan.");
     } finally {
       scenarioSelect.disabled = false;
+    }
+  });
+
+  mcbToggleBtn.addEventListener("click", async () => {
+    const nextState = !state.mcbStatus;
+    mcbToggleBtn.disabled = true;
+    try {
+      const res = await fetch(`/api/motors/${encodeURIComponent(state.motorId)}/mcb/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mcb_status: nextState }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.telemetry) {
+        updateElectricalUI(data.telemetry);
+      }
+      await loadHistoryForRange(state.range);
+    } catch (err) {
+      console.error("MCB toggle error:", err.message);
+      alert("Gagal mengubah status MCB. Pastikan backend Django berjalan.");
+    } finally {
+      mcbToggleBtn.disabled = false;
     }
   });
 

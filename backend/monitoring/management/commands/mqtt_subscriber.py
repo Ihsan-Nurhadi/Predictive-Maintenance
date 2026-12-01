@@ -124,6 +124,10 @@ class Command(BaseCommand):
                 displacement_x=cleaned["displacement_x"],
                 displacement_z=cleaned["displacement_z"],
                 noise=cleaned["noise"],
+                voltage=cleaned["voltage"],
+                current=cleaned["current"],
+                frequency=cleaned["frequency"],
+                mcb_status=cleaned["mcb_status"],
             )
 
             prev_vib, prev_temp = self._get_previous_status(motor)

@@ -317,19 +317,6 @@ function createWorkshopScene() {
   conduitH.position.set(-1.1, -0.98, -0.75);
   env.add(conduitH);
 
-  // Background industrial structural pillars for depth
-  const pillarGeo = new THREE.BoxGeometry(0.35, 5.5, 0.35);
-  [
-    [-5.5, 1.4, -4.5],
-    [0.5, 1.4, -5.5],
-    [6.0, 1.4, -4.2],
-  ].forEach(([px, py, pz]) => {
-    const pillar = new THREE.Mesh(pillarGeo, steelPipeMat);
-    pillar.position.set(px, py, pz);
-    pillar.receiveShadow = true;
-    env.add(pillar);
-  });
-
   return { env, floorMat, grid };
 }
 

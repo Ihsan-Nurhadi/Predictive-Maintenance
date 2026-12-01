@@ -1,5 +1,6 @@
 from django.db import connection
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import generics, status
 from rest_framework.decorators import api_view
@@ -129,6 +130,50 @@ class MotorSimulateView(APIView):
                 "status_count": status_count,
                 "telemetry": TelemetrySerializer(latest_telemetry).data if latest_telemetry else None,
                 "status": StatusLogSerializer(latest_status).data if latest_status else None,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class MotorMcbToggleView(APIView):
+    """Toggle MCB ON/OFF state without altering existing sensor parameter values."""
+
+    authentication_classes = []
+
+    def post(self, request, motor_id):
+        motor = get_object_or_404(Motor, motor_id=motor_id)
+        latest = Telemetry.objects.filter(motor=motor).first()
+
+        mcb_on = request.data.get("mcb_status")
+        if not isinstance(mcb_on, bool):
+            mcb_on = not (latest.mcb_status if latest else True)
+
+        if latest:
+            latest.mcb_status = mcb_on
+            latest.save(update_fields=["mcb_status"])
+            snap = latest
+        else:
+            snap = Telemetry.objects.create(
+                motor=motor,
+                timestamp=timezone.now(),
+                temperature=58.0,
+                speed_x=1.9,
+                speed_y=1.7,
+                speed_z=2.1,
+                displacement_x=0.32,
+                displacement_z=0.38,
+                noise=0.65,
+                voltage=380.0,
+                current=12.4,
+                frequency=50.0,
+                mcb_status=mcb_on,
+            )
+
+        return Response(
+            {
+                "motor_id": motor_id,
+                "mcb_status": snap.mcb_status,
+                "telemetry": TelemetrySerializer(snap).data,
             },
             status=status.HTTP_200_OK,
         )

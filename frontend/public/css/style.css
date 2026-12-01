@@ -348,6 +348,14 @@ body {
   align-items: stretch;
 }
 
+.overview-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 0;
+}
+
 .viewport-card {
   position: relative;
   background: var(--glass-bg);
@@ -359,8 +367,123 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
   min-height: 0;
+}
+
+/* 4 Electrical & MCB Control Cards inside Right Panel (2x2) */
+.electrical-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+  flex-shrink: 0;
+}
+
+.elec-card {
+  background: var(--glass-bg-soft);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border-radius: 9px;
+  padding: 0.38rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.15rem;
+}
+
+.elec-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.elec-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.elec-val {
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.elec-unit {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.mcb-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.05rem;
+}
+
+.mcb-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.25s ease;
+}
+
+.mcb-switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.mcb-switch.mcb-on {
+  background-color: #16a34a;
+  border-color: #15803d;
+}
+
+.mcb-switch.mcb-off {
+  background-color: #dc2626;
+  border-color: #b91c1c;
+}
+
+.mcb-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mcb-switch.mcb-on .mcb-switch-thumb {
+  transform: translateX(18px);
+}
+
+.mcb-switch.mcb-off .mcb-switch-thumb {
+  transform: translateX(0);
+}
+
+.mcb-state-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.mcb-state-label.mcb-on {
+  color: #16a34a;
+}
+
+.mcb-state-label.mcb-off {
+  color: #dc2626;
 }
 
 .viewport-top-bar {
@@ -731,16 +854,19 @@ body {
   width: 100%;
 }
 
-/* Compact Inspection Block inside Right Panel */
+/* Inspeksi Perangkat Strip below 3D Viewport */
 .inspection-card {
-  background: var(--glass-bg-soft);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  border-radius: 10px;
-  padding: 0.5rem 0.6rem;
+  box-shadow: var(--glass-shadow);
+  border-radius: 12px;
+  padding: 0.6rem 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.45rem;
+  flex-shrink: 0;
 }
 
 .inspection-head {
@@ -751,31 +877,31 @@ body {
 }
 
 .inspection-title {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
 
 .inspection-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
 .insp-box {
-  background: var(--glass-bg);
+  background: var(--glass-bg-soft);
   border: 1px solid var(--glass-border);
-  border-radius: 7px;
-  padding: 0.32rem 0.5rem;
+  border-radius: 8px;
+  padding: 0.42rem 0.65rem;
 }
 
 .insp-label {
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
 }
 
 .insp-val {
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -975,7 +1101,8 @@ body {
     overflow: visible;
   }
   .overview-grid { grid-template-columns: 1fr; }
-  .viewport-card { min-height: 420px; }
+  .viewport-card { min-height: 360px; }
+  .inspection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 850px) {

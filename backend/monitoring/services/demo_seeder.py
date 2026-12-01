@@ -25,11 +25,15 @@ def synthesize_point(ts, progress: float, rng: random.Random, scenario: str = "m
     disp_x = 0.32 + rng.gauss(0, 0.03)
     disp_z = 0.38 + rng.gauss(0, 0.03)
     noise = 0.65 + rng.gauss(0, 0.04)
+    voltage = 380.0 + math.sin(progress * math.pi * 6) * 2.5 + rng.gauss(0, 1.4)
+    current = 12.4 + math.sin(progress * math.pi * 4) * 0.4 + rng.gauss(0, 0.25)
+    frequency = 50.0 + rng.gauss(0, 0.08)
 
     if scenario == "mixed":
         if 0.30 <= progress <= 0.42:
             bell = math.sin(((progress - 0.30) / 0.12) * math.pi)
             temp += 30.0 * bell
+            current += 4.2 * bell
         if 0.65 <= progress <= 0.75:
             bell = math.sin(((progress - 0.65) / 0.10) * math.pi)
             mult = 1.0 + 3.0 * bell
@@ -39,10 +43,12 @@ def synthesize_point(ts, progress: float, rng: random.Random, scenario: str = "m
             disp_x *= mult
             disp_z *= mult
             noise *= mult
+            current += 5.5 * bell
     elif scenario == "overheating":
         if progress > 0.75:
             ramp = (progress - 0.75) / 0.25
             temp += 32.0 * ramp
+            current += 4.5 * ramp
     elif scenario == "bearing_fault":
         if progress > 0.75:
             ramp = (progress - 0.75) / 0.25
@@ -53,6 +59,7 @@ def synthesize_point(ts, progress: float, rng: random.Random, scenario: str = "m
             disp_x *= mult
             disp_z *= mult
             noise *= mult
+            current += 6.0 * ramp
     elif scenario == "random_spike":
         if rng.random() < 0.18 or progress > 0.985:
             temp += rng.uniform(16.0, 30.0)
@@ -62,6 +69,7 @@ def synthesize_point(ts, progress: float, rng: random.Random, scenario: str = "m
             disp_x += rng.uniform(0.8, 1.5)
             disp_z += rng.uniform(0.9, 1.6)
             noise += rng.uniform(1.2, 2.2)
+            current += rng.uniform(3.0, 7.0)
 
     return {
         "timestamp": ts,
@@ -72,6 +80,10 @@ def synthesize_point(ts, progress: float, rng: random.Random, scenario: str = "m
         "displacement_x": round(max(0.05, disp_x), 3),
         "displacement_z": round(max(0.05, disp_z), 3),
         "noise": round(max(0.05, noise), 3),
+        "voltage": round(max(0.0, voltage), 1),
+        "current": round(max(0.0, current), 2),
+        "frequency": round(max(0.0, frequency), 2),
+        "mcb_status": True,
     }
 
 
@@ -133,6 +145,10 @@ def seed_motor(
                 displacement_x=pt["displacement_x"],
                 displacement_z=pt["displacement_z"],
                 noise=pt["noise"],
+                voltage=pt["voltage"],
+                current=pt["current"],
+                frequency=pt["frequency"],
+                mcb_status=pt["mcb_status"],
             )
         )
 

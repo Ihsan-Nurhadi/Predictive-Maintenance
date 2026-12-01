@@ -48,6 +48,26 @@ services:
     volumes:
       - sqlite_data:/app/data
 
+  auto_injector:
+    build:
+      context: ./backend
+    container_name: pm-auto-injector
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - backend
+    command: sh -c "sleep 6 && python manage.py auto_inject --interval 5 --retention-days 1"
+    environment:
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY:-change-me-in-production}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - SQLITE_DB_PATH=/app/data/db.sqlite3
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_USERNAME=${MQTT_USERNAME:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
+    volumes:
+      - sqlite_data:/app/data
+
   frontend:
     build:
       context: ./frontend

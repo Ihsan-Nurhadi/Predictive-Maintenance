@@ -12,6 +12,12 @@ REQUIRED_NUMERIC_FIELDS = {
     "noise": (0.0, 500.0),
 }
 
+OPTIONAL_NUMERIC_FIELDS = {
+    "voltage": (0.0, 1000.0, 380.0),
+    "current": (0.0, 500.0, 12.4),
+    "frequency": (0.0, 120.0, 50.0),
+}
+
 
 class PayloadValidationError(ValueError):
     """Raised when an incoming MQTT telemetry payload fails validation."""
@@ -56,5 +62,26 @@ def validate_telemetry_payload(data: dict) -> dict:
                 f"Field '{field}'={num} out of reasonable range [{min_val}, {max_val}]."
             )
         cleaned[field] = num
+
+    for field, (min_val, max_val, default_val) in OPTIONAL_NUMERIC_FIELDS.items():
+        if field not in data or data[field] is None:
+            cleaned[field] = default_val
+            continue
+        val = data[field]
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise PayloadValidationError(f"Field '{field}' must be numeric, got {type(val).__name__}.")
+        num = float(val)
+        if math.isnan(num) or math.isinf(num):
+            raise PayloadValidationError(f"Field '{field}' is NaN or Inf.")
+        if num < min_val or num > max_val:
+            raise PayloadValidationError(
+                f"Field '{field}'={num} out of reasonable range [{min_val}, {max_val}]."
+            )
+        cleaned[field] = num
+
+    mcb_raw = data.get("mcb_status", True)
+    if not isinstance(mcb_raw, bool):
+        raise PayloadValidationError("Field 'mcb_status' must be a boolean.")
+    cleaned["mcb_status"] = mcb_raw
 
     return cleaned

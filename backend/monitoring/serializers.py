@@ -24,6 +24,10 @@ class TelemetrySerializer(serializers.ModelSerializer):
             "displacement_x",
             "displacement_z",
             "noise",
+            "voltage",
+            "current",
+            "frequency",
+            "mcb_status",
         ]
 
 

@@ -55,6 +55,7 @@
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-left">
+          <button id="sidebar-toggle" class="icon-btn" title="Tampilkan/Sembunyikan Sidebar" type="button">&#9776;</button>
           <label for="motor-select" class="topbar-label">Unit Motor:</label>
           <select id="motor-select" class="select-input">
             <option value="motor-01">motor-01</option>
@@ -118,7 +119,7 @@
             </div>
           </div>
 
-          <!-- Right Panel: Status Summary + 7 Sparkline Cards -->
+          <!-- Right Panel: Status Summary + 7 Sparkline Cards + Compact Inspection -->
           <aside class="right-panel">
             <div class="right-panel-head">
               <div>
@@ -132,38 +133,33 @@
             </div>
 
             <div id="sparkline-list" class="sparkline-list"></div>
+
+            <div class="inspection-card">
+              <div class="inspection-head">
+                <span class="inspection-title">&#9881; INSPEKSI PERANGKAT</span>
+                <span id="inspection-subtitle" class="topbar-muted">motor-01 &middot; Keseluruhan</span>
+              </div>
+              <div class="inspection-grid">
+                <div class="insp-box">
+                  <div class="insp-label">ID &amp; Lokasi</div>
+                  <div class="insp-val"><span id="insp-motor-id">motor-01</span> &middot; <span id="insp-location">—</span></div>
+                </div>
+                <div class="insp-box">
+                  <div class="insp-label">Vibration RMS</div>
+                  <div id="insp-vib-rms" class="insp-val">—</div>
+                </div>
+                <div class="insp-box">
+                  <div class="insp-label">Temperature</div>
+                  <div id="insp-temp" class="insp-val">—</div>
+                </div>
+                <div class="insp-box">
+                  <div class="insp-label">Fokus Komponen</div>
+                  <div id="insp-part-focus" class="insp-val">Keseluruhan</div>
+                </div>
+              </div>
+            </div>
           </aside>
         </div>
-
-        <!-- Bottom Component Inspection Strip -->
-        <section class="inspection-card">
-          <div class="inspection-head">
-            <span class="inspection-title">&#9881; INSPEKSI KOMPONEN PERANGKAT</span>
-            <span id="inspection-subtitle" class="topbar-muted">Unit motor-01 &middot; Keseluruhan</span>
-          </div>
-          <div class="inspection-grid">
-            <div class="insp-box">
-              <div class="insp-label">ID Motor</div>
-              <div id="insp-motor-id" class="insp-val">motor-01</div>
-            </div>
-            <div class="insp-box">
-              <div class="insp-label">Lokasi</div>
-              <div id="insp-location" class="insp-val">—</div>
-            </div>
-            <div class="insp-box">
-              <div class="insp-label">Vibration RMS</div>
-              <div id="insp-vib-rms" class="insp-val">—</div>
-            </div>
-            <div class="insp-box">
-              <div class="insp-label">Temperature</div>
-              <div id="insp-temp" class="insp-val">—</div>
-            </div>
-            <div class="insp-box">
-              <div class="insp-label">Status Komponen</div>
-              <div id="insp-part-focus" class="insp-val">Keseluruhan</div>
-            </div>
-          </div>
-        </section>
       </section>
 
       <!-- TAB 2: Data & Analitik -->

@@ -87,7 +87,8 @@ body {
 /* App Shell */
 .app-shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 /* Sidebar */
@@ -101,6 +102,19 @@ body {
   box-shadow: 4px 0 24px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+  width: 0;
+  opacity: 0;
+  border-right-width: 0;
+  transform: translateX(-16px);
+  pointer-events: none;
 }
 
 .sidebar-brand {
@@ -195,8 +209,10 @@ body {
 .workspace {
   flex: 1;
   min-width: 0;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .topbar {
@@ -306,20 +322,29 @@ body {
 /* Views */
 .view-panel {
   display: none;
-  padding: 1rem 1.25rem 1.5rem;
+  flex: 1;
+  min-height: 0;
+  padding: 0.75rem 1rem 0.9rem;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
+  overflow-y: auto;
 }
 
 .view-panel.active {
   display: flex;
 }
 
+#view-overview.active {
+  overflow: hidden;
+}
+
 /* Overview Grid: 3D Viewport + Right Sparkline Panel */
 .overview-grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) 335px;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1.7fr) 360px;
+  gap: 0.85rem;
   align-items: stretch;
 }
 
@@ -334,7 +359,8 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 525px;
+  height: 100%;
+  min-height: 0;
 }
 
 .viewport-top-bar {
@@ -418,7 +444,7 @@ body {
   position: relative;
   flex: 1;
   width: 100%;
-  min-height: 460px;
+  min-height: 0;
 }
 
 #motor-canvas {
@@ -568,7 +594,7 @@ body {
   color: var(--text-muted);
 }
 
-/* Right Parameter Panel (Liquid Glass) */
+/* Right Parameter Panel (Liquid Glass, Compact No-Scroll) */
 .right-panel {
   background: var(--glass-bg);
   backdrop-filter: blur(20px) saturate(165%);
@@ -576,35 +602,39 @@ body {
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   border-radius: 14px;
-  padding: 0.9rem;
+  padding: 0.7rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .right-panel-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.55rem;
+  padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--glass-border-outer);
 }
 
-.panel-title { font-size: 0.9rem; font-weight: 700; }
-.panel-sub { font-size: 0.75rem; color: var(--text-muted); }
+.panel-title { font-size: 0.85rem; font-weight: 700; }
+.panel-sub { font-size: 0.7rem; color: var(--text-muted); }
 
 .mini-status-group {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 .mini-status-pill {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 0.15rem 0.5rem;
+  padding: 0.14rem 0.45rem;
   border-radius: 999px;
   border: 1px solid transparent;
 }
@@ -628,9 +658,11 @@ body {
 }
 
 .sparkline-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+  flex: 1;
+  min-height: 0;
 }
 
 .spark-card {
@@ -638,13 +670,19 @@ body {
   backdrop-filter: blur(12px) saturate(150%);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  border-radius: 10px;
-  padding: 0.55rem 0.75rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border-radius: 9px;
+  padding: 0.38rem 0.55rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  justify-content: space-between;
+  gap: 0.12rem;
+  min-height: 0;
   transition: transform 0.15s ease;
+}
+
+.spark-card:first-child {
+  grid-column: 1 / -1;
 }
 
 .spark-card:hover {
@@ -655,95 +693,93 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
 }
 
 .spark-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .spark-swatch {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 2px;
 }
 
 .spark-val-row {
   display: flex;
   align-items: baseline;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .spark-val {
-  font-size: 1.15rem;
+  font-size: 0.98rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .spark-unit {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
 }
 
 .spark-canvas-wrap {
-  height: 30px;
+  height: 20px;
   width: 100%;
 }
 
-/* Inspection Strip */
+/* Compact Inspection Block inside Right Panel */
 .inspection-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: var(--glass-bg-soft);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  border-radius: 14px;
-  padding: 0.9rem 1rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  border-radius: 10px;
+  padding: 0.5rem 0.6rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.4rem;
 }
 
 .inspection-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .inspection-title {
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
 
 .inspection-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
 }
 
 .insp-box {
-  background: var(--glass-bg-soft);
+  background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  border-radius: 9px;
-  padding: 0.55rem 0.75rem;
+  border-radius: 7px;
+  padding: 0.32rem 0.5rem;
 }
 
 .insp-label {
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   color: var(--text-muted);
-  margin-bottom: 0.15rem;
 }
 
 .insp-val {
-  font-size: 0.88rem;
+  font-size: 0.76rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Analytics Toolbar & 7 Charts */
@@ -932,8 +968,14 @@ body {
 }
 
 @media (max-width: 1100px) {
+  .app-shell,
+  .workspace,
+  #view-overview.active {
+    height: auto;
+    overflow: visible;
+  }
   .overview-grid { grid-template-columns: 1fr; }
-  .inspection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .viewport-card { min-height: 420px; }
 }
 
 @media (max-width: 850px) {

@@ -7,8 +7,8 @@ export const MOTOR_PARTS = {
     label: "Keseluruhan",
     title: "Motor Listrik Industri",
     desc: "Tampilan menyeluruh motor induksi 3-fasa di atas platform uji. Pilih bagian pada tab di atas atau klik pin pada model 3D.",
-    camPos: [3.9, 2.3, 4.6],
-    target: [0, 0, 0],
+    camPos: [5.5, 3.1, 6.4],
+    target: [0, -0.1, 0],
   },
   stator: {
     label: "Stator & Sirip",
@@ -429,7 +429,7 @@ export function initMotor3D({ onPartSelect }) {
   controls.dampingFactor = 0.06;
   controls.enablePan = false;
   controls.minDistance = 1.8;
-  controls.maxDistance = 9.0;
+  controls.maxDistance = 12.5;
   controls.maxPolarAngle = Math.PI * 0.48;
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.75;

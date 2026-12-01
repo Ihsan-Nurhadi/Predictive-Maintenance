@@ -553,6 +553,16 @@ async function init() {
   document.getElementById("cam-zoom-in").addEventListener("click", () => state.motor3d.zoomIn());
   document.getElementById("cam-zoom-out").addEventListener("click", () => state.motor3d.zoomOut());
 
+  // Animated sidebar toggle
+  const appShell = document.querySelector(".app-shell");
+  const sidebarEl = document.querySelector(".sidebar");
+  const sidebarToggle = document.getElementById("sidebar-toggle");
+  sidebarToggle.addEventListener("click", () => {
+    appShell.classList.toggle("sidebar-collapsed");
+    setTimeout(() => state.motor3d.resize(), 300);
+  });
+  sidebarEl.addEventListener("transitionend", () => state.motor3d.resize());
+
   // Sidebar navigation
   navItems.forEach((item) => {
     item.addEventListener("click", () => {

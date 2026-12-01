@@ -140,9 +140,9 @@ Uji perubahan **Status Vibration** dan **Status Temperature** dengan mengganti `
 
 ---
 
-## 5. Deploy ke VPS dengan Docker & Nginx (Port 3015)
+## 5. Deploy ke VPS dengan Docker & Nginx (Port 3016)
 
-Seluruh stack (**Mosquitto**, **Django + Gunicorn**, **MQTT Subscriber**, **Express**, dan **Nginx** pada port `3015`) sudah siap dijalankan menggunakan Docker Compose:
+Seluruh stack (**Mosquitto**, **Django + Gunicorn**, **MQTT Subscriber**, **Express**, dan **Nginx** pada port `3016`) sudah siap dijalankan menggunakan Docker Compose:
 
 1. **Salin konfigurasi environment VPS** di server:
    ```bash
@@ -161,16 +161,16 @@ Seluruh stack (**Mosquitto**, **Django + Gunicorn**, **MQTT Subscriber**, **Expr
    docker compose exec backend python manage.py createsuperuser
    ```
 
-4. **Buka port firewall di VPS** (`3015` untuk web & `1883` untuk MQTT sensor):
+4. **Buka port firewall di VPS** (`3016` untuk web & `1883` untuk MQTT sensor):
    ```bash
-   sudo ufw allow 3015/tcp
+   sudo ufw allow 3016/tcp
    sudo ufw allow 1883/tcp
    ```
 
 5. **Akses Dashboard**:
-   - Domain: `http://dev.nayakacloud.com:3015`
-   - IP Publik: `http://110.232.92.134:3015`
-   - Django Admin: `http://dev.nayakacloud.com:3015/admin/`
+   - Domain: `http://dev.nayakacloud.com:3016`
+   - IP Publik: `http://110.232.92.134:3016`
+   - Django Admin: `http://dev.nayakacloud.com:3016/admin/`
 
 ---
 

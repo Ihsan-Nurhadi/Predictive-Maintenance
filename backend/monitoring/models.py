@@ -54,6 +54,8 @@ class Telemetry(models.Model):
     current = models.FloatField(default=12.4)
     frequency = models.FloatField(default=50.0)
     mcb_status = models.BooleanField(default=True)
+    zone = models.CharField(max_length=64, blank=True, default="")
+    condition = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
         ordering = ["-timestamp"]
@@ -103,3 +105,16 @@ class ThresholdConfig(models.Model):
             f"{self.motor.motor_id} - {self.parameter}: "
             f"warn={self.warning_value}, crit={self.critical_value}"
         )
+
+
+class MqttConfig(models.Model):
+    host = models.CharField(max_length=255, default="127.0.0.1")
+    port = models.IntegerField(default=1883)
+    username = models.CharField(max_length=128, blank=True, default="")
+    password = models.CharField(max_length=255, blank=True, default="")
+    topic = models.CharField(max_length=255, default="factory/motor/+/telemetry")
+    enabled = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"MQTT {self.host}:{self.port} ({self.topic})"

@@ -7,12 +7,12 @@ REQUIRED_NUMERIC_FIELDS = {
     "speed_x": (0.0, 500.0),
     "speed_y": (0.0, 500.0),
     "speed_z": (0.0, 500.0),
-    "displacement_x": (0.0, 500.0),
-    "displacement_z": (0.0, 500.0),
     "noise": (0.0, 500.0),
 }
 
 OPTIONAL_NUMERIC_FIELDS = {
+    "displacement_x": (0.0, 500.0, 0.0),
+    "displacement_z": (0.0, 500.0, 0.0),
     "voltage": (0.0, 1000.0, 380.0),
     "current": (0.0, 500.0, 12.4),
     "frequency": (0.0, 120.0, 50.0),
@@ -83,5 +83,11 @@ def validate_telemetry_payload(data: dict) -> dict:
     if not isinstance(mcb_raw, bool):
         raise PayloadValidationError("Field 'mcb_status' must be a boolean.")
     cleaned["mcb_status"] = mcb_raw
+
+    zone_raw = data.get("zone", "")
+    cleaned["zone"] = str(zone_raw).strip() if zone_raw is not None else ""
+
+    cond_raw = data.get("condition", "")
+    cleaned["condition"] = str(cond_raw).strip() if cond_raw is not None else ""
 
     return cleaned

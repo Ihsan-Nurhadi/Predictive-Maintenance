@@ -30,6 +30,16 @@ urlpatterns = [
         name="motor-simulate",
     ),
     path(
+        "mqtt-config/",
+        views.MqttConfigView.as_view(),
+        name="mqtt-config",
+    ),
+    path(
+        "motors/<str:motor_id>/update/",
+        views.MotorUpdateView.as_view(),
+        name="motor-update",
+    ),
+    path(
         "motors/<str:motor_id>/mcb/",
         views.MotorMcbToggleView.as_view(),
         name="motor-mcb",

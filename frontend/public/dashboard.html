@@ -46,7 +46,7 @@
         </button>
         <button class="nav-item" data-view="system" type="button">
           <span class="nav-icon" aria-hidden="true">&#8644;</span>
-          <span>Koneksi Sistem</span>
+          <span>Admin &amp; Koneksi MQTT</span>
         </button>
       </nav>
     </aside>
@@ -273,19 +273,83 @@
         </div>
       </section>
 
-      <!-- TAB 4: Koneksi Sistem -->
+      <!-- TAB 4: Admin & Koneksi MQTT -->
       <section id="view-system" class="view-panel">
         <div class="system-grid">
+          <!-- Admin MQTT Credentials Form -->
+          <div class="table-card">
+            <h3>Admin Panel — Kredensial &amp; Topic MQTT</h3>
+            <form id="mqtt-config-form" class="admin-form">
+              <div class="form-row-2">
+                <label class="form-field">
+                  <span>MQTT Host</span>
+                  <input id="mqtt-host" type="text" class="text-input" placeholder="127.0.0.1 atau domain/IP broker" required />
+                </label>
+                <label class="form-field">
+                  <span>Port</span>
+                  <input id="mqtt-port" type="number" class="text-input" placeholder="1883" min="1" max="65535" required />
+                </label>
+              </div>
+              <div class="form-row-2">
+                <label class="form-field">
+                  <span>Username (opsional)</span>
+                  <input id="mqtt-username" type="text" class="text-input" placeholder="username" />
+                </label>
+                <label class="form-field">
+                  <span>Password (opsional)</span>
+                  <input id="mqtt-password" type="password" class="text-input" placeholder="password" />
+                </label>
+              </div>
+              <label class="form-field">
+                <span>Topic Telemetry</span>
+                <input id="mqtt-topic" type="text" class="text-input" placeholder="factory/motor/+/telemetry" required />
+              </label>
+              <label class="form-check">
+                <input id="mqtt-enabled" type="checkbox" checked />
+                <span>Aktifkan Koneksi Broker MQTT</span>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn active">Simpan &amp; Hubungkan MQTT</button>
+                <span id="mqtt-save-msg" class="topbar-muted"></span>
+              </div>
+            </form>
+          </div>
+
+          <!-- Admin Device Name Form -->
+          <div class="table-card">
+            <h3>Admin Panel — Nama Device Motor</h3>
+            <form id="device-form" class="admin-form">
+              <label class="form-field">
+                <span>Motor ID (sesuai payload MQTT)</span>
+                <input id="device-motor-id" type="text" class="text-input" placeholder="motor-02" required />
+              </label>
+              <label class="form-field">
+                <span>Nama Device</span>
+                <input id="device-name" type="text" class="text-input" placeholder="Motor Pompa Pendingin" required />
+              </label>
+              <label class="form-field">
+                <span>Lokasi / Zone</span>
+                <input id="device-location" type="text" class="text-input" placeholder="Zone A" />
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn active">Simpan Nama Device</button>
+                <span id="device-save-msg" class="topbar-muted"></span>
+              </div>
+            </form>
+          </div>
+
+          <!-- Connection & API Health -->
           <div class="table-card">
             <h3>Status Koneksi &amp; API</h3>
             <div class="sys-kv-list">
               <div class="sys-kv"><span>Relay MQTT (Express)</span><strong id="sys-mqtt-state">Terputus</strong></div>
-              <div class="sys-kv"><span>Topik Telemetry</span><code>factory/motor/{motor_id}/telemetry</code></div>
+              <div class="sys-kv"><span>Topik Telemetry Aktif</span><code id="sys-active-topic">factory/motor/+/telemetry</code></div>
               <div class="sys-kv"><span>Topik Status</span><code>factory/motor/{motor_id}/status</code></div>
               <div class="sys-kv"><span>Backend API (/api/health/)</span><strong id="sys-api-health">Memeriksa...</strong></div>
             </div>
           </div>
 
+          <!-- Active Thresholds -->
           <div class="table-card">
             <h3>Ambang Batas Aktif (Django Admin)</h3>
             <div class="table-wrap">

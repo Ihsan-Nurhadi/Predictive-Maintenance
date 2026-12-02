@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import connection
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -8,9 +9,10 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Motor, Telemetry, StatusLog, ThresholdConfig
+from .models import Motor, MqttConfig, Telemetry, StatusLog, ThresholdConfig
 from .serializers import (
     MotorSerializer,
+    MqttConfigSerializer,
     TelemetrySerializer,
     StatusLogSerializer,
     ThresholdConfigSerializer,
@@ -177,6 +179,80 @@ class MotorMcbToggleView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class MqttConfigView(APIView):
+    """Read or update MQTT broker credentials & topic stored in SQLite."""
+
+    authentication_classes = []
+
+    def _get_or_create(self) -> MqttConfig:
+        cfg = MqttConfig.objects.first()
+        if cfg is None:
+            cfg = MqttConfig.objects.create(
+                host=settings.MQTT_HOST,
+                port=settings.MQTT_PORT,
+                username=settings.MQTT_USERNAME,
+                password=settings.MQTT_PASSWORD,
+                topic="factory/motor/+/telemetry",
+                enabled=True,
+            )
+        return cfg
+
+    def get(self, request):
+        cfg = self._get_or_create()
+        return Response(MqttConfigSerializer(cfg).data)
+
+    def post(self, request):
+        cfg = self._get_or_create()
+        host = (request.data.get("host") or "").strip()
+        topic = (request.data.get("topic") or "").strip()
+        if not host or not topic:
+            return Response(
+                {"error": "Host dan Topic wajib diisi."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            port = int(request.data.get("port", 1883))
+            if port < 1 or port > 65535:
+                raise ValueError()
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "Port harus berupa angka 1-65535."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        cfg.host = host
+        cfg.port = port
+        cfg.username = (request.data.get("username") or "").strip()
+        if "password" in request.data and request.data["password"] is not None:
+            cfg.password = str(request.data["password"])
+        cfg.topic = topic
+        cfg.enabled = bool(request.data.get("enabled", True))
+        cfg.save()
+
+        return Response(MqttConfigSerializer(cfg).data, status=status.HTTP_200_OK)
+
+
+class MotorUpdateView(APIView):
+    """Update device name or location for a motor."""
+
+    authentication_classes = []
+
+    def post(self, request, motor_id):
+        motor, _ = Motor.objects.get_or_create(
+            motor_id=motor_id,
+            defaults={"name": f"Motor {motor_id}", "location": "Production Line"},
+        )
+        name = (request.data.get("name") or "").strip()
+        location = request.data.get("location")
+        if name:
+            motor.name = name
+        if location is not None:
+            motor.location = str(location).strip()
+        motor.save()
+        return Response(MotorSerializer(motor).data, status=status.HTTP_200_OK)
 
 
 @api_view(["GET"])

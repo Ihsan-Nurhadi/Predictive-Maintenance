@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Motor, Telemetry, StatusLog, ThresholdConfig
+from .models import Motor, MqttConfig, Telemetry, StatusLog, ThresholdConfig
 
 
 class MotorSerializer(serializers.ModelSerializer):
@@ -28,6 +28,8 @@ class TelemetrySerializer(serializers.ModelSerializer):
             "current",
             "frequency",
             "mcb_status",
+            "zone",
+            "condition",
         ]
 
 
@@ -45,3 +47,9 @@ class ThresholdConfigSerializer(serializers.ModelSerializer):
     class Meta:
         model = ThresholdConfig
         fields = ["id", "motor_id", "parameter", "warning_value", "critical_value"]
+
+
+class MqttConfigSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MqttConfig
+        fields = ["id", "host", "port", "username", "password", "topic", "enabled", "updated_at"]

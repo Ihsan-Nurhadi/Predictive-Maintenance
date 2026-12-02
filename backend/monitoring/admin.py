@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Motor, Telemetry, StatusLog, ThresholdConfig
+from .models import Motor, MqttConfig, Telemetry, StatusLog, ThresholdConfig
 
 
 @admin.register(Motor)
@@ -37,3 +37,8 @@ class TelemetryAdmin(admin.ModelAdmin):
     )
     list_filter = ("motor",)
     date_hierarchy = "timestamp"
+
+
+@admin.register(MqttConfig)
+class MqttConfigAdmin(admin.ModelAdmin):
+    list_display = ("host", "port", "username", "topic", "enabled", "updated_at")

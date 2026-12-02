@@ -444,7 +444,27 @@ function updateMotorMetadataUI() {
   sidebarMotorBadge.textContent = state.motorId;
   document.getElementById("insp-motor-id").textContent = state.motorId;
   document.getElementById("insp-location").textContent = m ? m.location || "—" : "—";
+  document.getElementById("device-motor-id").value = state.motorId;
+  document.getElementById("device-name").value = m ? m.name || "" : "";
+  document.getElementById("device-location").value = m ? m.location || "" : "";
   selectPartUI("all");
+}
+
+async function fetchMqttConfig() {
+  try {
+    const res = await fetch("/api/mqtt-config/");
+    if (!res.ok) return;
+    const cfg = await res.json();
+    document.getElementById("mqtt-host").value = cfg.host || "";
+    document.getElementById("mqtt-port").value = cfg.port || 1883;
+    document.getElementById("mqtt-username").value = cfg.username || "";
+    document.getElementById("mqtt-password").value = cfg.password || "";
+    document.getElementById("mqtt-topic").value = cfg.topic || "factory/motor/+/telemetry";
+    document.getElementById("mqtt-enabled").checked = cfg.enabled !== false;
+    document.getElementById("sys-active-topic").textContent = cfg.topic || "factory/motor/+/telemetry";
+  } catch (err) {
+    console.warn("Unable to load MQTT config:", err.message);
+  }
 }
 
 async function fetchThresholdsAndLatest() {
@@ -586,6 +606,7 @@ async function init() {
   });
 
   await fetchMotors();
+  await fetchMqttConfig();
   await fetchThresholdsAndLatest();
   await loadHistoryForRange("live");
   await fetchStatusHistory();
@@ -639,7 +660,12 @@ async function init() {
   });
 
   socket.on("motor:telemetry", (payload) => {
-    if (!payload || payload.motor_id !== state.motorId) return;
+    if (!payload) return;
+    // Auto-add newly arrived motor_id to selector if not yet listed
+    if (payload.motor_id && !state.motorsMap[payload.motor_id]) {
+      fetchMotors();
+    }
+    if (payload.motor_id !== state.motorId) return;
     state.lastMessageAt = Date.now();
     noDataBanner.classList.remove("visible");
 
@@ -649,6 +675,9 @@ async function init() {
     const vibRms = computeVibrationRms(payload);
     document.getElementById("insp-vib-rms").textContent = `${vibRms.toFixed(2)} ${state.units.parameters.speed_x.unit}`;
     document.getElementById("insp-temp").textContent = `${payload.temperature.toFixed(1)} ${state.units.parameters.temperature.unit}`;
+    if (payload.zone) {
+      document.getElementById("insp-location").textContent = `Zone ${payload.zone}`;
+    }
     updateElectricalUI(payload);
 
     if (state.paused || state.range !== "live") return;
@@ -758,6 +787,66 @@ async function init() {
 
   exportBtn.addEventListener("click", exportCsv);
   document.getElementById("refresh-status-btn").addEventListener("click", fetchStatusHistory);
+
+  document.getElementById("mqtt-config-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("mqtt-save-msg");
+    msgEl.textContent = "Menyimpan & menghubungkan...";
+
+    const payload = {
+      host: document.getElementById("mqtt-host").value.trim(),
+      port: parseInt(document.getElementById("mqtt-port").value, 10),
+      username: document.getElementById("mqtt-username").value.trim(),
+      password: document.getElementById("mqtt-password").value,
+      topic: document.getElementById("mqtt-topic").value.trim(),
+      enabled: document.getElementById("mqtt-enabled").checked,
+    };
+
+    try {
+      const apiRes = await fetch("/api/mqtt-config/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!apiRes.ok) throw new Error("Gagal menyimpan ke backend");
+
+      await fetch("/mqtt/reconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      document.getElementById("sys-active-topic").textContent = payload.topic;
+      msgEl.textContent = "Tersimpan & sedang menghubungkan ke broker.";
+    } catch (err) {
+      msgEl.textContent = `Error: ${err.message}`;
+    }
+  });
+
+  document.getElementById("device-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("device-save-msg");
+    const motorId = document.getElementById("device-motor-id").value.trim();
+    const name = document.getElementById("device-name").value.trim();
+    const location = document.getElementById("device-location").value.trim();
+
+    msgEl.textContent = "Menyimpan...";
+    try {
+      const res = await fetch(`/api/motors/${encodeURIComponent(motorId)}/update/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, location }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state.motorId = motorId;
+      await fetchMotors();
+      await fetchThresholdsAndLatest();
+      await loadHistoryForRange(state.range);
+      msgEl.textContent = "Nama device berhasil disimpan.";
+    } catch (err) {
+      msgEl.textContent = `Error: ${err.message}`;
+    }
+  });
 
   themeToggle.addEventListener("click", () => {
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";

@@ -25,11 +25,6 @@ urlpatterns = [
         name="motor-thresholds",
     ),
     path(
-        "motors/<str:motor_id>/simulate/",
-        views.MotorSimulateView.as_view(),
-        name="motor-simulate",
-    ),
-    path(
         "mqtt-config/",
         views.MqttConfigView.as_view(),
         name="mqtt-config",

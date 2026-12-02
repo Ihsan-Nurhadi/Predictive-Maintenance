@@ -17,7 +17,7 @@ from .serializers import (
     StatusLogSerializer,
     ThresholdConfigSerializer,
 )
-from .services.demo_seeder import VALID_SCENARIOS, seed_motor
+from .services.status_evaluator import ensure_default_thresholds
 
 
 class TelemetryPagination(PageNumberPagination):
@@ -58,6 +58,7 @@ class MotorTelemetryListView(generics.ListAPIView):
 class MotorLatestView(APIView):
     def get(self, request, motor_id):
         motor = get_object_or_404(Motor, motor_id=motor_id)
+        ensure_default_thresholds(motor)
         latest_telemetry = Telemetry.objects.filter(motor=motor).first()
         latest_status = StatusLog.objects.filter(motor=motor).first()
         thresholds = ThresholdConfig.objects.filter(motor=motor)
@@ -92,49 +93,6 @@ class MotorThresholdsView(generics.ListAPIView):
     def get_queryset(self):
         motor = get_object_or_404(Motor, motor_id=self.kwargs["motor_id"])
         return ThresholdConfig.objects.filter(motor=motor)
-
-
-class MotorSimulateView(APIView):
-    """Regenerate demo telemetry in SQLite for a given scenario from the UI."""
-
-    authentication_classes = []
-
-    def post(self, request, motor_id):
-        scenario = (request.data.get("scenario") or "mixed").strip()
-        if scenario not in VALID_SCENARIOS:
-            return Response(
-                {"error": f"Invalid scenario. Must be one of: {', '.join(VALID_SCENARIOS)}"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        motor = Motor.objects.filter(motor_id=motor_id).first()
-        name = motor.name if motor else f"Motor {motor_id}"
-        location = motor.location if motor else "Production Line A"
-
-        tel_count, status_count = seed_motor(
-            motor_id=motor_id,
-            name=name,
-            location=location,
-            hours=24,
-            reset=True,
-            seed=42 if motor_id == "motor-01" else 99,
-            scenario=scenario,
-        )
-
-        motor = Motor.objects.get(motor_id=motor_id)
-        latest_telemetry = Telemetry.objects.filter(motor=motor).first()
-        latest_status = StatusLog.objects.filter(motor=motor).first()
-
-        return Response(
-            {
-                "scenario": scenario,
-                "telemetry_count": tel_count,
-                "status_count": status_count,
-                "telemetry": TelemetrySerializer(latest_telemetry).data if latest_telemetry else None,
-                "status": StatusLogSerializer(latest_status).data if latest_status else None,
-            },
-            status=status.HTTP_200_OK,
-        )
 
 
 class MotorMcbToggleView(APIView):
@@ -245,6 +203,7 @@ class MotorUpdateView(APIView):
             motor_id=motor_id,
             defaults={"name": f"Motor {motor_id}", "location": "Production Line"},
         )
+        ensure_default_thresholds(motor)
         name = (request.data.get("name") or "").strip()
         location = request.data.get("location")
         if name:

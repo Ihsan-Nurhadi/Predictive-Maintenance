@@ -57,7 +57,6 @@ const state = {
 // DOM references
 const sidebarMotorBadge = document.getElementById("sidebar-motor-badge");
 const motorSelect = document.getElementById("motor-select");
-const scenarioSelect = document.getElementById("scenario-select");
 const mcbToggleBtn = document.getElementById("mcb-toggle-btn");
 const mcbBtnText = document.getElementById("mcb-btn-text");
 const connBadge = document.getElementById("conn-badge");
@@ -724,27 +723,6 @@ async function init() {
     await fetchThresholdsAndLatest();
     await loadHistoryForRange(state.range);
     await fetchStatusHistory();
-  });
-
-  scenarioSelect.addEventListener("change", async () => {
-    const scenario = scenarioSelect.value;
-    scenarioSelect.disabled = true;
-    try {
-      const res = await fetch(`/api/motors/${encodeURIComponent(state.motorId)}/simulate/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await fetchThresholdsAndLatest();
-      await loadHistoryForRange(state.range);
-      await fetchStatusHistory();
-    } catch (err) {
-      console.error("Simulation error:", err.message);
-      alert("Gagal menjalankan simulasi. Pastikan backend Django berjalan.");
-    } finally {
-      scenarioSelect.disabled = false;
-    }
   });
 
   mcbToggleBtn.addEventListener("click", async () => {

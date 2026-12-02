@@ -682,8 +682,7 @@ async function init() {
     if (state.paused || state.range !== "live") return;
 
     state.records.push({ ...payload, date: d, tsMs: d.getTime() });
-    const cutoff = Date.now() - LIVE_WINDOW_MS;
-    while (state.records.length > 0 && state.records[0].tsMs < cutoff) {
+    while (state.records.length > 60) {
       state.records.shift();
     }
     renderRecordsToCharts();
@@ -708,9 +707,9 @@ async function init() {
     }
   }, 2000);
 
-  // Fallback 5s REST API polling when MQTT live stream is not active (e.g. local auto_inject)
+  // Fallback 5s REST API sync if no Socket.IO telemetry arrived in the last 5s
   setInterval(async () => {
-    if (state.range === "live" && !state.paused && !state.mqttConnected) {
+    if (state.range === "live" && !state.paused && Date.now() - state.lastMessageAt > 5000) {
       await fetchThresholdsAndLatest();
       await loadHistoryForRange("live");
     }

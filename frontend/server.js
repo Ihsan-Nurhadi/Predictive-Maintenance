@@ -99,20 +99,24 @@ function connectMqttWithConfig(cfg) {
   activeMqttClient = client;
 
   const telemetryTopic = activeConfig.topic || "factory/motor/+/telemetry";
-  const topicsToSubscribe = Array.from(
-    new Set([telemetryTopic, "factory/motor/+/status"])
-  );
 
   client.on("connect", () => {
     mqttConnected = true;
     console.log(`[MQTT] Connected to ${mqttUrl} (topic=${telemetryTopic})`);
-    client.subscribe(topicsToSubscribe, { qos: 1 }, (err) => {
+    client.subscribe(telemetryTopic, { qos: 1 }, (err) => {
       if (err) {
-        console.error("[MQTT] Subscribe error:", err.message);
+        console.error(`[MQTT] Subscribe error (${telemetryTopic}):`, err.message);
       } else {
-        console.log("[MQTT] Subscribed to:", topicsToSubscribe.join(", "));
+        console.log("[MQTT] Subscribed to telemetry:", telemetryTopic);
       }
     });
+    if (telemetryTopic !== "factory/motor/+/status") {
+      client.subscribe("factory/motor/+/status", { qos: 1 }, (err) => {
+        if (err) {
+          console.warn("[MQTT] Optional status topic subscribe failed:", err.message);
+        }
+      });
+    }
     io.emit("mqtt:connection", { connected: true });
   });
 
